@@ -1,0 +1,178 @@
+flowchart LR
+    %% Solid arrows are direct includes between project-owned .hpp/.cpp files.
+    %% Dashed arrows are .cpp/.hpp implementation pairings; where noted, the
+    %% source's current include path does not resolve to the displayed header.
+    %% Third-party headers, generated build trees, and CMake configuration are omitted.
+    %% Stale paths: main.cpp includes include/renderer/ShaderCompiler.hpp;
+    %% ShaderCompiler.cpp includes include/renderer/ShaderCompiler.hpp;
+    %% ShaderModule.cpp and ShaderSource.cpp omit the ShaderDeps directory;
+    %% VertexBuffer.cpp and memAllocator.cpp omit the Allocations directory.
+    %% shaderCompiler/test.cpp also includes a ShaderCompiler.hpp not present at that path.
+    %% CMakeLists.txt references SwapChain.cpp (actual file: Swapchain.cpp)
+    %% and does not list the existing candidatePipelines/PipelineBuilder.cpp.
+
+    subgraph APP["Application entry"]
+        C_Main["main.cpp"]
+    end
+
+    subgraph CORE["Core Vulkan"]
+        H_CommandBuffer["include/core/CommandBuffer.hpp"]
+        C_CommandBuffer["src/core/CommandBuffer.cpp"]
+        H_CommandPool["include/core/CommandPool.hpp"]
+        C_CommandPool["src/core/CommandPool.cpp"]
+        H_DebugMessenger["include/core/DebugMessenger.hpp"]
+        C_DebugMessenger["src/core/DebugMessenger.cpp"]
+        H_Instance["include/core/Instance.hpp"]
+        C_Instance["src/core/Instance.cpp"]
+        H_LogicalDevice["include/core/LogicalDevice.hpp"]
+        C_LogicalDevice["src/core/LogicalDevice.cpp"]
+        H_PhysicalDevice["include/core/PhysicalDevice.hpp"]
+        C_PhysicalDevice["src/core/PhysicalDevice.cpp"]
+        H_Pipeline["include/core/Pipeline.hpp"]
+        C_Pipeline["src/core/Pipeline.cpp"]
+        H_QueueFamilyIndices["include/core/QueueFamilyIndices.hpp"]
+        H_Surface["include/core/Surface.hpp"]
+        C_Surface["src/core/Surface.cpp"]
+        H_Swapchain["include/core/Swapchain.hpp"]
+        C_Swapchain["src/core/Swapchain.cpp"]
+        H_SwapchainSupportDetails["include/core/SwapchainSupportDetails.hpp"]
+        H_SyncObjects["include/core/SyncObjects.hpp"]
+        C_SyncObjects["src/core/SyncObjects.cpp"]
+        H_ValidationLayers["include/core/ValidationLayers.hpp"]
+        C_ValidationLayers["src/core/ValidationLayers.cpp"]
+    end
+
+    subgraph CANDIDATE["Candidate pipelines"]
+        H_PipelineBuilder["include/core/candidatePipelines/PipelineBuilder.hpp"]
+        C_PipelineBuilder["src/core/candidatePipelines/PipelineBuilder.cpp"]
+        H_CandidatePipeline["include/core/candidatePipelines/candidatePipeline.hpp"]
+    end
+
+    subgraph RENDERER["Renderer"]
+        H_Renderer["include/renderer/Renderer.hpp"]
+        C_Renderer["src/renderer/Renderer.cpp"]
+    end
+
+    subgraph SHADERS["Shader dependencies"]
+        H_ShaderCompiler["include/renderer/ShaderDeps/ShaderCompiler.hpp"]
+        C_ShaderCompiler["src/renderer/ShaderDeps/ShaderCompiler.cpp"]
+        H_ShaderModule["include/renderer/ShaderDeps/ShaderModule.hpp"]
+        C_ShaderModule["src/renderer/ShaderDeps/ShaderModule.cpp"]
+        H_ShaderSource["include/renderer/ShaderDeps/ShaderSource.hpp"]
+        C_ShaderSource["src/renderer/ShaderDeps/ShaderSource.cpp"]
+    end
+
+    subgraph ALLOCATIONS["Renderer allocations"]
+        H_VertexBuffer["include/renderer/Allocations/VertexBuffer.hpp"]
+        C_VertexBuffer["src/renderer/Allocations/VertexBuffer.cpp"]
+        H_MemAllocator["include/renderer/Allocations/memAllocator.hpp"]
+        C_MemAllocator["src/renderer/Allocations/memAllocator.cpp"]
+    end
+
+    subgraph PLATFORM["Window and logging"]
+        H_Window["include/window/Window.hpp"]
+        C_Window["src/window/Window.cpp"]
+        H_Logger["include/log/Logger.hpp"]
+        C_Logger["src/log/Logger.cpp"]
+    end
+
+    subgraph STANDALONE["Standalone shader compiler test (not in the app target)"]
+        C_ShaderTest["shaderCompiler/test.cpp"]
+    end
+
+    %% Application includes
+    C_Main --> H_Window
+    C_Main --> H_Instance
+    C_Main --> H_Surface
+    C_Main --> H_PhysicalDevice
+    C_Main --> H_DebugMessenger
+    C_Main --> H_LogicalDevice
+    C_Main --> H_Swapchain
+    C_Main --> H_CommandPool
+    C_Main --> H_CommandBuffer
+    C_Main --> H_Renderer
+    C_Main --> H_Logger
+    C_Main -. "unresolved include path" .-> H_ShaderCompiler
+
+    %% Implementation pairings
+    C_CommandBuffer -. "implements" .-> H_CommandBuffer
+    C_CommandPool -. "implements" .-> H_CommandPool
+    C_DebugMessenger -. "implements" .-> H_DebugMessenger
+    C_Instance -. "implements" .-> H_Instance
+    C_LogicalDevice -. "implements" .-> H_LogicalDevice
+    C_PhysicalDevice -. "implements" .-> H_PhysicalDevice
+    C_Pipeline -. "implements" .-> H_Pipeline
+    C_Surface -. "implements" .-> H_Surface
+    C_Swapchain -. "implements" .-> H_Swapchain
+    C_SyncObjects -. "implements" .-> H_SyncObjects
+    C_ValidationLayers -. "implements" .-> H_ValidationLayers
+    C_PipelineBuilder -. "implements" .-> H_PipelineBuilder
+    C_Renderer -. "implements" .-> H_Renderer
+    C_Window -. "implements" .-> H_Window
+    C_Logger -. "implements" .-> H_Logger
+    C_ShaderCompiler -. "implements; stale include path" .-> H_ShaderCompiler
+    C_ShaderModule -. "implements; stale include path" .-> H_ShaderModule
+    C_ShaderSource -. "implements; stale include path" .-> H_ShaderSource
+    C_VertexBuffer -. "implements; stale include path" .-> H_VertexBuffer
+    C_MemAllocator -. "implements; stale include path" .-> H_MemAllocator
+    C_ShaderTest -. "unresolved include path" .-> H_ShaderCompiler
+
+    %% Header-to-header dependencies
+    H_PhysicalDevice --> H_QueueFamilyIndices
+    H_Swapchain --> H_SwapchainSupportDetails
+    H_PipelineBuilder --> H_CandidatePipeline
+    H_Renderer --> H_Window
+    H_Renderer --> H_Instance
+    H_Renderer --> H_Surface
+    H_Renderer --> H_PhysicalDevice
+    H_Renderer --> H_DebugMessenger
+    H_Renderer --> H_LogicalDevice
+    H_Renderer --> H_Swapchain
+    H_Renderer --> H_CommandPool
+    H_Renderer --> H_CommandBuffer
+    H_Renderer --> H_Logger
+    H_Renderer --> H_Pipeline
+    H_Renderer --> H_SyncObjects
+    H_Renderer --> H_ShaderCompiler
+    H_Renderer --> H_ShaderModule
+    H_Renderer --> H_ShaderSource
+    H_Renderer --> H_VertexBuffer
+    H_Renderer --> H_MemAllocator
+
+    %% Other direct project-header dependencies
+    C_Instance --> H_ValidationLayers
+    C_Instance --> H_Logger
+    C_Window --> H_Logger
+    C_CommandBuffer --> H_Logger
+    C_CommandPool --> H_Logger
+    C_PhysicalDevice --> H_Logger
+    C_Pipeline --> H_Logger
+    C_Surface --> H_Logger
+    C_Swapchain --> H_Logger
+    C_SyncObjects --> H_Logger
+    C_ShaderModule --> H_Logger
+    C_VertexBuffer -. "unresolved include path; intended allocation dependency" .-> H_MemAllocator
+
+    %% Renderer.cpp repeats these direct includes from Renderer.hpp.
+    C_Renderer --> H_Window
+    C_Renderer --> H_Instance
+    C_Renderer --> H_Surface
+    C_Renderer --> H_PhysicalDevice
+    C_Renderer --> H_DebugMessenger
+    C_Renderer --> H_LogicalDevice
+    C_Renderer --> H_Swapchain
+    C_Renderer --> H_CommandPool
+    C_Renderer --> H_CommandBuffer
+    C_Renderer --> H_Logger
+    C_Renderer --> H_Pipeline
+    C_Renderer --> H_SyncObjects
+    C_Renderer --> H_ShaderCompiler
+    C_Renderer --> H_ShaderModule
+    C_Renderer --> H_ShaderSource
+    C_Renderer --> H_VertexBuffer
+    C_Renderer --> H_MemAllocator
+
+    classDef source fill:#e8f1ff,stroke:#3566a8,color:#10243a
+    classDef header fill:#eaf7e8,stroke:#4a8742,color:#173315
+    class C_Main,C_CommandBuffer,C_CommandPool,C_DebugMessenger,C_Instance,C_LogicalDevice,C_PhysicalDevice,C_Pipeline,C_Surface,C_Swapchain,C_SyncObjects,C_ValidationLayers,C_PipelineBuilder,C_Renderer,C_Window,C_Logger,C_ShaderCompiler,C_ShaderModule,C_ShaderSource,C_VertexBuffer,C_MemAllocator,C_ShaderTest source
+    class H_CommandBuffer,H_CommandPool,H_DebugMessenger,H_Instance,H_LogicalDevice,H_PhysicalDevice,H_Pipeline,H_QueueFamilyIndices,H_Surface,H_Swapchain,H_SwapchainSupportDetails,H_SyncObjects,H_ValidationLayers,H_PipelineBuilder,H_CandidatePipeline,H_Renderer,H_Window,H_Logger,H_ShaderCompiler,H_ShaderModule,H_ShaderSource,H_VertexBuffer,H_MemAllocator header
