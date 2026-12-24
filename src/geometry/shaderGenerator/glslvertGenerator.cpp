@@ -46,14 +46,15 @@ bool glslvertGenerator::generate3DVertShader(std::string name)
 		<< "layout(location = 2) in vec4 inColor;\n"
 		<< "\n"
 		// Per-frame data (set 0)
-		<< "layout(set = 0, binding = 0) uniform Camera {\n"
-		<< "	mat4 view;\n"
-		<< "	mat4 proj;\n"
-		<< "} cam;\n"
-		<< "\n"
+		//<< "layout(set = 0, binding = 0) uniform Camera {\n"
+		//<< "	mat4 view;\n"
+		//<< "	mat4 proj;\n"
+		//<< "} cam;\n"
+		//<< "\n"
 		// Per-object data (push constant), built by your transform function"
 		<< "layout(push_constant) uniform Push {\n"
 		<< "	mat4 model;\n"
+		<< "	mat4 viewProj;\n"
 		<< "} pc;\n"
 		<< "\n"
 		// To the fragment shader"
@@ -66,7 +67,7 @@ bool glslvertGenerator::generate3DVertShader(std::string name)
 		<< "	vWorldPos = world.xyz;\n"
 		<< "	vNormal = mat3(pc.model) * inNormal;     // direction: rotation/scale only\n"
 		<< "	vColor = inColor;\n"
-		<< "	gl_Position = cam.proj * cam.view * world;   // world -> clip space\n"
+		<< "	gl_Position = pc.viewProj * world;   // world -> clip space\n"
 		<< "}\n";
 
 	vertFile.close();

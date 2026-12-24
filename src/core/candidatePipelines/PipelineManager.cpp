@@ -3,6 +3,7 @@
 #include "../../../include/log/Logger.hpp"
 
 #include <iostream>
+#include <format>
 
 bool PipelineManager::buildPipeline(PipelineID candidateId, //add this in renderer.cpp as [  id = m_pipelineManager.generateID() ]
 	VkDevice device,
@@ -66,6 +67,7 @@ bool PipelineManager::registerPipeline(PipelineCandidate&& candidate)
 
 PipelineCandidate* PipelineManager::GetPipeline(PipelineID id)
 {
+	Logger::Info("Finding Pipeline for pipelineID:" + std::format("{}", id));
 	auto it = m_candidates.find(id);
 
 	if (it == m_candidates.end())

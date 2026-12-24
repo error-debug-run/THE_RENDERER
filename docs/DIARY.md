@@ -13,7 +13,7 @@
 the layout on the current pipeline on which we are implementing the Transform must have included ```VkPushConstantRange``` in it's ```VkPipelineLayoutCreateInfo```.
 
 
-### C++ manner discovery:
+## C++ manner discovery:
 If a class in C++ is being copied to another class variable or to ay function and if one of it's underlying elements is move-only, the compiler throws an error, because it tries to copy the move-only variable along with the other class element and to avoid the error we have to make the whole class move-onle(one of the solutions). And move it as:\
 > ``` newClass = std::move(class); ```
 
@@ -23,4 +23,13 @@ If a class in C++ is being copied to another class variable or to ay function an
 # 23/12/2026
 ## Found out:
 - For every functionality/charecteristics(depth, stencils, etc.) added to the images/objects each of them should be then referred to the Pipelines of those images/objects or those won't be implemented while rendering the images/objects.
-- 
+
+# 24/12/2026
+## Found out:
+- Instead of having a loop based on sceneobjects and looping them through their pipelines, it's better to make the loops based on the pipelines and loop them through the pipeline's objects resulting that to only binding the descripto sets once per pipeline binding than doing it multiple times for every changes obj->pipeline for each scene.
+- Vulkan doesn't use glm scales as pixels it's bound and scaled inside: \
+```X: [-1, 1], Y: [-1, 1], Z: [0, 1]```
+## Milestones:
+- (**COMPLETED**) Successfully generated and rendered my first procedurally generated sphere using the custom SphereGenerator, without relying on external modelling software.
+- Successfully rendered multiple spheres with different radii and per-vertex colours within the same scene.
+- Increased sphere tessellation to 30 segments and 30 rings to achieve smoother geometry.

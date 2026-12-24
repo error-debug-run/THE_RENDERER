@@ -39,7 +39,7 @@ bool PipelineBuilder::BuildPipeline(
         VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
     renderingInfo.colorAttachmentCount = 1;
     renderingInfo.pColorAttachmentFormats = &format;
-    renderingInfo.depthAttachmentFormat = VK_FORMAT_UNDEFINED;
+    renderingInfo.depthAttachmentFormat = VK_FORMAT_D32_SFLOAT;
     renderingInfo.stencilAttachmentFormat = VK_FORMAT_UNDEFINED;
 
     VkPipelineShaderStageCreateInfo shaderStages[2]{};
@@ -58,26 +58,26 @@ bool PipelineBuilder::BuildPipeline(
 
     VkVertexInputBindingDescription binding{};
     binding.binding = 0;
-    binding.stride = sizeof(float) * 2;
+    binding.stride = sizeof(float) * 10; //??
     binding.inputRate = VK_VERTEX_INPUT_RATE_VERTEX;
 
     VkVertexInputAttributeDescription attributes[3]{};
     // Location 0: Position (vec3)
     attributes[0].binding = 0;
     attributes[0].location = 0;
-    attributes[0].format = VK_FORMAT_R32G32B32_SFLOAT;
+    attributes[0].format = VK_FORMAT_R32G32B32A32_SFLOAT;//??
     attributes[0].offset = 0;
 
     // Location 1: normal (vec3)
     attributes[1].binding = 0;
     attributes[1].location = 1;
-    attributes[1].format = VK_FORMAT_R32G32B32_SFLOAT;
+    attributes[1].format = VK_FORMAT_R32G32B32A32_SFLOAT;//??
     attributes[1].offset = 12;
 
     // Location 2: color (vec4)
     attributes[2].binding = 0;
     attributes[2].location = 2;
-    attributes[2].format = VK_FORMAT_R32G32_SFLOAT;
+    attributes[2].format = VK_FORMAT_R32G32B32A32_SFLOAT;//??
     attributes[2].offset = 24;
 
     VkPipelineVertexInputStateCreateInfo vertexInput{};
@@ -137,7 +137,7 @@ bool PipelineBuilder::BuildPipeline(
     rasterization.rasterizerDiscardEnable = VK_FALSE;
     rasterization.polygonMode = VK_POLYGON_MODE_FILL;
     rasterization.lineWidth = 1.0f;
-    rasterization.cullMode = VK_CULL_MODE_BACK_BIT;
+    rasterization.cullMode = VK_CULL_MODE_NONE;
     // Preserve the front-face setting that currently works
     // in your renderer. Adjust if your viewport convention differs.
     rasterization.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
@@ -146,28 +146,28 @@ bool PipelineBuilder::BuildPipeline(
     VkPushConstantRange pushConstantRange{};
     pushConstantRange.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT; 
     pushConstantRange.offset = 0;               
-    pushConstantRange.size = sizeof(glm::mat4); 
+    pushConstantRange.size = 2 * sizeof(glm::mat4); 
 
-    VkDescriptorSetLayoutBinding camBinding{};
-    camBinding.binding = 0;
-    camBinding.descriptorCount = 1;
-    camBinding.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-    camBinding.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
+    //VkDescriptorSetLayoutBinding camBinding{};
+    //camBinding.binding = 0;
+    //camBinding.descriptorCount = 1;
+    //camBinding.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    //camBinding.stageFlags = VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
 
-    VkDescriptorSetLayoutCreateInfo descSetLayoutInfo{};
-    descSetLayoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-    descSetLayoutInfo.flags = 0;
-    descSetLayoutInfo.bindingCount = 1;
-    descSetLayoutInfo.pBindings = &camBinding;
-    VkDescriptorSetLayout descSetLayout;
-    vkCreateDescriptorSetLayout(device, &descSetLayoutInfo, nullptr, &descSetLayout);
+    //VkDescriptorSetLayoutCreateInfo descSetLayoutInfo{};
+    //descSetLayoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+    //descSetLayoutInfo.flags = 0;
+    //descSetLayoutInfo.bindingCount = 1;
+    //descSetLayoutInfo.pBindings = &camBinding;
+    //VkDescriptorSetLayout descSetLayout;
+    //vkCreateDescriptorSetLayout(device, &descSetLayoutInfo, nullptr, &descSetLayout);
 
     VkPipelineLayoutCreateInfo layoutInfo{};
     layoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
     layoutInfo.pushConstantRangeCount = 1;
     layoutInfo.pPushConstantRanges = &pushConstantRange;
-    layoutInfo.setLayoutCount = 1;
-    layoutInfo.pSetLayouts = &descSetLayout;
+    layoutInfo.setLayoutCount = 0;
+    layoutInfo.pSetLayouts = nullptr;
 
     VkResult result = vkCreatePipelineLayout(
         device,
@@ -184,6 +184,7 @@ bool PipelineBuilder::BuildPipeline(
     }
 
     VkPipelineDepthStencilStateCreateInfo depthInfo{};
+    depthInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
     depthInfo.depthTestEnable = VK_TRUE;
     depthInfo.depthWriteEnable = VK_TRUE;
     depthInfo.depthCompareOp = VK_COMPARE_OP_LESS;

@@ -32,8 +32,6 @@ bool SceneObjectLoader::LoadSceneObject(
 			Logger::Error("Failed to create vertex buffer for scene object.");
 			return false;
 		}
-		return false;
-
 
 		if (!IndexLoader().LoadIndex(allocator, inMesh, outMesh))
 		{

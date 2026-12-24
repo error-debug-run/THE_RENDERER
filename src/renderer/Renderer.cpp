@@ -11,6 +11,8 @@
 #include "../../include/log/Logger.hpp"
 #include "../../include/core/Pipeline.hpp"
 #include "../../include/core/SyncObjects.hpp"
+#include "../../include/core/scene/SceneObjects.hpp"
+#include "../../include/core/scene/Scene.hpp"
 #include "../../include/renderer/ShaderDeps/ShaderCompiler.hpp"
 #include "../../include/renderer/ShaderDeps/ShaderModule.hpp"
 #include "../../include/renderer/ShaderDeps/ShaderSource.hpp"
@@ -24,6 +26,7 @@
 #include <cassert>
 #include <iostream>
 #include <utility>
+#include <vector>
 #include <format>
 #include <string>
 #include <array>
@@ -204,8 +207,8 @@ bool Renderer::Create(const Window& window)
 	//making the sphere for radius 5.0f, 8 segments and 8 rings
     std::array<float, 4> red = { 1.0f, 0.0f, 0.0f, 1.0f };
     std::array<float, 4> green = { 0.0f, 1.0f, 0.0f, 1.0f };
-	Mesh testSphere = SphereGenerator::generateSphere(5.0f, 8, 8, red);
-    Mesh testSphere2 = SphereGenerator::generateSphere(3.0f, 8, 8, green);
+	Mesh testSphere = SphereGenerator::generateSphere(5.0f, 30, 30, red);
+    Mesh testSphere2 = SphereGenerator::generateSphere(3.0f, 30, 30, green);
     SceneObjectID testID = 1;
     SceneObjectID testID2 = 2;
     PipelineID testPipelineID = 1;
@@ -340,7 +343,7 @@ void Renderer::Destroy()
 };
 
 
-    void Renderer::DrawFrame()
+void Renderer::DrawFrame()
     {
 
         /*
@@ -425,23 +428,11 @@ void Renderer::Destroy()
         barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
         barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
 
-    
-        VkDependencyInfo dependencyInfo{};
-        dependencyInfo.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
-        dependencyInfo.imageMemoryBarrierCount = 1; 
-        dependencyInfo.pImageMemoryBarriers = &barrier;
-
-    
-        vkCmdPipelineBarrier2(
-            commandBuffer, 
-            &dependencyInfo
-        );
-
 	
         VkImageView imageView = m_swapchain.GetImageViews()[imageIndex];
         
         VkClearValue clearColor{};
-        clearColor = {0.0f, 0.0f, 1.0f, 1.0f};
+        clearColor = {0.0f, 0.0f, 0.0f, 1.0f};
         	
         VkRenderingAttachmentInfo colorAttachment{};
 	    colorAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
@@ -481,6 +472,28 @@ void Renderer::Destroy()
         VkDeviceMemory depthMemory;
         vkAllocateMemory(device, &alloc, nullptr, &depthMemory);
         vkBindImageMemory(device, depthImage, depthMemory, 0);
+
+        VkImageMemoryBarrier2 depthBarrier{};
+        depthBarrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2;
+        depthBarrier.srcStageMask = VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT;
+        depthBarrier.srcAccessMask = VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+        depthBarrier.dstStageMask = VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT;
+        depthBarrier.dstAccessMask = VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
+        depthBarrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        depthBarrier.newLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
+        depthBarrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        depthBarrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+        depthBarrier.image = depthImage;   
+        depthBarrier.subresourceRange = { VK_IMAGE_ASPECT_DEPTH_BIT, 0, 1, 0, 1 };
+
+        VkImageMemoryBarrier2 Ibarriers[] = { barrier, depthBarrier };
+
+        VkDependencyInfo dependencyInfo{};
+        dependencyInfo.sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO;
+        dependencyInfo.imageMemoryBarrierCount = 2;
+        dependencyInfo.pImageMemoryBarriers = Ibarriers;
+
+        vkCmdPipelineBarrier2(commandBuffer, &dependencyInfo);
 
         VkImageViewCreateInfo imageViewInfo{};
         imageViewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
@@ -568,9 +581,10 @@ void Renderer::Destroy()
 
         for (const SceneObject& obj : m_activeScene.sceneObjects) 
         {
+            //Logger::Info();
             
 			PipelineCandidate* p = m_pipelineManager.GetPipeline(obj.pipelineId);
-			if (!p || p->pipeline == bound)
+			if (!p || p->pipeline == VK_NULL_HANDLE)
 			{
 				Logger::Error("Pipeline not found for object.");
 				continue;
@@ -579,13 +593,34 @@ void Renderer::Destroy()
                 vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, p->pipeline);
                 bound = p->pipeline;
             }
+            //vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, p->pipelineLayout, );
             VkBuffer verteksBuffer = obj.so_gpuMesh.vertexBuffer.GetHandle();
             VkDeviceSize offset = 0;
             vkCmdBindVertexBuffers(commandBuffer, 0, 1, &verteksBuffer, &offset);
             VkBuffer indeksBuffer = obj.so_gpuMesh.indexBuffer.GetHandle();
             vkCmdBindIndexBuffer(commandBuffer, indeksBuffer, 0, VK_INDEX_TYPE_UINT32);
             glm::mat4 model = obj.so_transform.GetMatrix();
-            vkCmdPushConstants(commandBuffer, p->pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT,0, sizeof(glm::mat4), &model);
+            glm::mat4 view = glm::lookAt(
+                glm::vec3(0.0f, 4.0f, 20.0f), // Camera back at Z = 20 looking at the spheres
+                glm::vec3(0.0f, 4.0f, 0.0f),  // Look at midpoint between Y=2 and Y=7
+                glm::vec3(0.0f, 1.0f, 0.0f)   // +Y is up (matches your negative viewport height)
+            );
+            glm::mat4 proj = glm::perspective(
+                glm::radians(45.0f),
+                static_cast<float>(extent.width) / static_cast<float>(extent.height),
+                0.1f,
+                100.0f
+            );
+
+            struct PushConstants {
+                glm::mat4 model;
+                glm::mat4 viewProj;
+            };
+
+            PushConstants pc{};
+            pc.model = model;              
+            pc.viewProj = proj * view;
+            vkCmdPushConstants(commandBuffer, p->pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT|VK_SHADER_STAGE_FRAGMENT_BIT,0, sizeof(pc), &pc);
             vkCmdDrawIndexed(commandBuffer, obj.so_gpuMesh.indexCount, 1, 0, 0, 0);
         };
 
